@@ -7,16 +7,15 @@ import (
 	"ion-go/Lexer"
 	"ion-go/Parser"
 	"ion-go/TypeChecker"
+	"os"
 )
 
 func main() {
-	// tokenStream := Lexer.GenerateTokenStream("./factorial.ion")
-	// tokenStream := Lexer.GenerateTokenStream("./fib.ion")
-	// tokenStream := Lexer.GenerateTokenStream("./array.ion")
-	// tokenStream := Lexer.GenerateTokenStream("./fractal.ion")
-	// tokenStream := Lexer.GenerateTokenStream("./test.ion")
-	tokenStream := Lexer.GenerateTokenStream("./struct.ion")
+	if len(os.Args) != 2 {
+		panic("ion-go.exe <source_file>")
+	}
 
+	tokenStream := Lexer.GenerateTokenStream(os.Args[1])
 	for i := 0; i < len(tokenStream); i++ {
 		token := tokenStream[i]
 		tokenType, tokenValue := token.Kind, token.Lexeme
