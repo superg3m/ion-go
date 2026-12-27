@@ -102,15 +102,6 @@ func (t *Type) SetBaseType(kind TypeKind) {
 	current.Next = NewType(kind, nil, nil)
 }
 
-func (t Type) GetBaseType() *Type {
-	current := &t
-	for current.Next != nil {
-		current = current.Next
-	}
-
-	return current
-}
-
 func (t *Type) AddArrayModifier() *Type {
 	current := NewType(ARRAY, t, nil)
 
