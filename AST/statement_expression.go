@@ -1,6 +1,8 @@
 package AST
 
-import "ion-go/Token"
+import (
+	"ion-go/Token"
+)
 
 type StatementExpression interface {
 	Statement

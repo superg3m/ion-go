@@ -50,7 +50,7 @@ func (t *TypeEnv) get(key Token.Token) *AST.DeclarationVariable {
 		current = current.parent
 	}
 
-	panic(fmt.Sprintf("Line %d | Undeclared Identifier: %s", key.Line, key.Lexeme))
+	panic(fmt.Sprintf("Line: %d | Undeclared Identifier: %s", key.Line, key.Lexeme))
 	return &AST.DeclarationVariable{}
 }
 

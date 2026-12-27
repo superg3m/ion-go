@@ -1,6 +1,7 @@
 package TS
 
 import (
+	"fmt"
 	"ion-go/Token"
 )
 
@@ -16,7 +17,7 @@ const (
 	ARRAY                 = "[]"
 	STRUCT                = ""
 	POINTER               = "*"
-	FUNCTION              = "fn(...) -> "
+	FUNCTION              = ""
 )
 
 type Parameter struct {
@@ -24,9 +25,12 @@ type Parameter struct {
 	DeclType *Type
 }
 
+// NOTE(Jovanni):
+// For Functions the return type is the last node in the next chain
+// For struts the name of the type is the next
 type Type struct {
 	Kind       TypeKind
-	Next       *Type // For Functions the return type is the last node in the next chain
+	Next       *Type
 	Parameters []Parameter
 }
 
@@ -58,12 +62,20 @@ func (t *Type) IsFunction() bool {
 	return t.Kind == FUNCTION
 }
 
-func (t *Type) GetReturnType() *Type {
+func (t *Type) GetFunctionName() string {
 	if t.Kind != FUNCTION {
-		panic("Return type is not a function")
+		panic("Type is not a function")
 	}
 
-	return t.Next
+	return string(t.Next.Kind)
+}
+
+func (t *Type) GetReturnType() *Type {
+	if t.Kind != FUNCTION {
+		panic("Type is not a function")
+	}
+
+	return t.Next.Next
 }
 
 func (t *Type) GetArrayDimensions() int {
@@ -88,6 +100,15 @@ func (t *Type) SetBaseType(kind TypeKind) {
 	}
 
 	current.Next = NewType(kind, nil, nil)
+}
+
+func (t Type) GetBaseType() *Type {
+	current := &t
+	for current.Next != nil {
+		current = current.Next
+	}
+
+	return current
 }
 
 func (t *Type) AddArrayModifier() *Type {
@@ -134,6 +155,21 @@ func (t *Type) RemoveStructModifier() *Type {
 
 func (t *Type) String() string {
 	ret := ""
+
+	if t.Kind == FUNCTION {
+		ret := fmt.Sprintf("%s(", t.GetFunctionName())
+		for i, param := range t.Parameters {
+			ret += param.DeclType.String()
+
+			if i != len(t.Parameters)-1 {
+				ret += ", "
+			}
+		}
+
+		ret += fmt.Sprintf(") -> %s", t.GetReturnType())
+		return ret
+	}
+
 	current := t
 	for current != nil {
 		ret += string(current.Kind)

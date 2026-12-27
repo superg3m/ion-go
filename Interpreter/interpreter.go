@@ -453,12 +453,12 @@ func interpretStatement(s AST.Statement, scope *Scope) AST.Expression {
 
 	case *AST.StatementAssignment:
 		if !scope.has(v.Tok) {
-			panic(fmt.Sprintf("Line %d | Attempting to assign to undeclared identifier: %s", v.Tok.Line, v.Tok.Lexeme))
+			panic(fmt.Sprintf("Line: %d | Attempting to assign to undeclared identifier: %s", v.Tok.Line, v.Tok.Lexeme))
 		}
 
 		rhs := interpretExpression(v.RHS, scope)
 		if rhs == nil {
-			panic(fmt.Sprintf("Line %d | Attempting to assign void to variable: %s", v.Tok.Line, v.Tok.Lexeme))
+			panic(fmt.Sprintf("Line: %d | Attempting to assign void to variable: %s", v.Tok.Line, v.Tok.Lexeme))
 		}
 
 		switch ev := v.LHS.(type) {

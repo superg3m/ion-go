@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"ion-go/AST"
 	"ion-go/TS"
+	"strconv"
 )
 
 type StatementTypePair struct {
@@ -16,28 +17,48 @@ var globalStruct map[string]*AST.DeclarationStruct
 var globalReturnStatementStack []StatementTypePair
 
 func typeCheckFunctionCall(v *AST.SE_FunctionCall, env *TypeEnv) *TS.Type {
-	functionDeclaration, ok := globalFunctions[v.Tok.Lexeme]
+	expectedFunctionDeclaration, ok := globalFunctions[v.Tok.Lexeme]
 	if !ok {
 		panic("undefined function " + v.Tok.Lexeme)
 	}
 
 	argCount := len(v.Arguments)
-	paramCount := len(functionDeclaration.DeclType.Parameters)
+	paramCount := len(expectedFunctionDeclaration.DeclType.Parameters)
+
+	gotParams := []TS.Parameter{}
+	for _, arg := range v.Arguments {
+		gotParams = append(gotParams, TS.Parameter{
+			Tok:      v.Tok,
+			DeclType: typeCheckExpression(arg, env),
+		})
+	}
+
+	gotFunctionDeclaration := &AST.DeclarationFunction{
+		Tok:      v.Tok,
+		DeclType: TS.NewType(TS.FUNCTION, expectedFunctionDeclaration.DeclType.Next, gotParams),
+		Block:    nil,
+	}
 
 	if paramCount != argCount {
-		panic(fmt.Sprintf("expected %d parameter(s), got %d", argCount, paramCount))
+		panic(fmt.Sprintf("Line: %d | Expected: %s | Got %s", v.Tok.Line, expectedFunctionDeclaration.DeclType.String(), gotFunctionDeclaration.DeclType.String()))
 	}
 
 	for i := 0; i < argCount; i++ {
-		param := functionDeclaration.DeclType.Parameters[i]
+		param := expectedFunctionDeclaration.DeclType.Parameters[i]
 		argType := typeCheckExpression(v.Arguments[i], env)
 
 		if !TS.TypeCompare(param.DeclType, argType) {
-			panic(fmt.Sprintf("Line %d | argument %d: expected %s, got %s", v.Tok.Line, i, param.DeclType.String(), argType.String()))
+			panic(fmt.Sprintf("Line: %d | Expected: %s | Got %s", v.Tok.Line, expectedFunctionDeclaration.DeclType.String(), gotFunctionDeclaration.DeclType.String()))
 		}
 	}
 
-	return functionDeclaration.DeclType.GetReturnType()
+	returnType := expectedFunctionDeclaration.DeclType.GetReturnType()
+
+	fmt.Printf("WOW: %#v\n", expectedFunctionDeclaration.DeclType.Next)
+	fmt.Printf("WOW: %#v\n", expectedFunctionDeclaration.DeclType.Next.Next)
+	fmt.Printf("WOW: %#v\n", returnType)
+
+	return returnType
 }
 
 func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
@@ -64,7 +85,7 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 
 		promotedType := TS.GetPromotedType(v.Operator, lt, rt)
 		if promotedType == TS.INVALID_TYPE {
-			panic(fmt.Sprintf("Typechecking error Line %d | Operation %s not supported on Left: %s | Right: %s", v.Operator.Line, v.Operator.Lexeme, lt.String(), rt.String()))
+			panic(fmt.Sprintf("Typechecking error Line: %d | Operation %s not supported on Left: %s | Right: %s", v.Operator.Line, v.Operator.Lexeme, lt.String(), rt.String()))
 		}
 
 		return TS.NewType(promotedType, nil, nil)
@@ -93,7 +114,7 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 		case *AST.ExpressionIdentifier:
 			evType := env.get(ev.Tok)
 			if evType.DeclType.Kind != TS.ARRAY && evType.DeclType.Kind != TS.STRING {
-				panic(fmt.Sprintf("Builtin Len() argument is not iterable"))
+				panic(fmt.Sprintf("Line:  | Builtin Len() argument is not iterable"))
 			}
 		default:
 			panic(fmt.Sprintf("Builtin Len() argument is not iterable %T", v.Iterable))
@@ -114,7 +135,7 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 		}
 
 		if !TS.CanCastType(v.CastType, exprType) {
-			panic(fmt.Sprintf("Typechecking error Line %d | Invalid cast to %s from %s", v.Tok.Line, v.CastType.String(), exprType.String()))
+			panic(fmt.Sprintf("Typechecking error Line: %d | Invalid cast to %s from %s", v.Tok.Line, v.CastType.String(), exprType.String()))
 		}
 
 		return v.CastType
@@ -129,7 +150,7 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 		memberCount := len(structDecl.Members)
 
 		if memberCount != argCount {
-			panic(fmt.Sprintf("expected %d parameter(s), got %d", argCount, memberCount))
+			panic(fmt.Sprintf("Line: %d | expected %d parameter(s), got %d", v.Tok.Line, argCount, memberCount))
 		}
 
 		for i := 0; i < argCount; i++ {
@@ -137,7 +158,7 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 			argType := typeCheckExpression(v.MemberValues[member.Tok.Lexeme], env)
 
 			if !TS.TypeCompare(member.DeclType, argType) {
-				panic(fmt.Sprintf("Line %d | argument %d: expected %s: %s, got %s", v.Tok.Line, i, member.Tok.Lexeme, member.DeclType.String(), argType.String()))
+				panic(fmt.Sprintf("Line: %d | argument %d: expected %s: %s, got %s", v.Tok.Line, i, member.Tok.Lexeme, member.DeclType.String(), argType.String()))
 			}
 		}
 
@@ -145,11 +166,15 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 
 	case *AST.ExpressionAccessChain:
 		ident := env.get(v.Tok)
-		decl := globalStruct[ident.DeclType.String()]
+
+		decl, ok := globalStruct[ident.DeclType.GetBaseType().String()]
+		if decl == nil || !ok {
+			panic("WE ARE FUKCED")
+		}
 
 		accessType := ident.DeclType
+		fmt.Println("sdfdsf:", accessType.String())
 		accessString := ident.Tok.Lexeme
-
 		for i := 0; i < len(v.AccessKeys); i++ {
 			switch ev := v.AccessKeys[i].(type) {
 			case *AST.ExpressionIdentifier:
@@ -160,7 +185,10 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 				}
 
 				accessType = decl.MemberLookup[memberName.Lexeme].DeclType
-				decl = globalStruct[accessType.String()]
+				decl, ok = globalStruct[accessType.String()]
+				if decl == nil || !ok {
+					panic(fmt.Sprintf("WER ARE OMEGA FUCKED %s", accessType.String()))
+				}
 
 			case *AST.ExpressionArrayAccess:
 				index, ok := ev.Index.(*AST.ExpressionInteger)
@@ -171,16 +199,21 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 				identifier, ok := ev.Index.(*AST.ExpressionIdentifier)
 				if ok {
 					if !TS.TypeCompare(typeCheckExpression(identifier, env), TS.NewType(TS.INTEGER, nil, nil)) {
-						panic("Array Index Access is not of type int")
+						panic(fmt.Sprintf("Line: %d | Array Index Access is not of type int", v.Tok.Line))
 					}
 
-					accessString += fmt.Sprintf("[%d]", identifier.Tok.Lexeme)
+					integer, err := strconv.Atoi(identifier.Tok.Lexeme)
+					if err != nil {
+						panic(err)
+					}
+
+					accessString += fmt.Sprintf("[%d]", integer)
 				}
 
 				acc, ok := ev.Index.(*AST.ExpressionAccessChain)
 				if ok {
 					if !TS.TypeCompare(typeCheckExpression(acc, env), TS.NewType(TS.INTEGER, nil, nil)) {
-						panic("Array Index Access is not of type int")
+						panic(fmt.Sprintf("Line: %d | Array Index Access is not of type int", v.Tok.Line))
 					}
 
 					accessString += fmt.Sprintf("[...]")
@@ -190,15 +223,21 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 				if ok {
 					ct := typeCheckExpression(cast, env)
 					if !TS.TypeCompare(ct, TS.NewType(TS.INTEGER, nil, nil)) {
-						panic("Array Index Access is not of type int")
+						panic(fmt.Sprintf("Line: %d | Array Index Access is not of type int", v.Tok.Line))
 					}
 
 					accessString += fmt.Sprintf("[...]")
 				}
 
 				if accessType.IsArray() {
+					fmt.Printf("BEFORE: %#v\n", accessType)
+					fmt.Printf("BEFORE: %#v\n", accessType.Next)
 					accessType = accessType.RemoveArrayModifier()
-					decl = globalStruct[accessType.String()]
+					fmt.Println("SDLKFJDSLFJDLKSF:", accessType.String())
+					decl, ok = globalStruct[accessType.String()]
+					if decl == nil || !ok {
+						panic(fmt.Sprintf("WER ARE OMEGA FUCKED TWO %s", accessType.String()))
+					}
 				} else {
 					panic(fmt.Sprintf("Line: %d | undefined array access: %s", v.Tok.Line, accessString))
 				}
@@ -221,7 +260,7 @@ func typeCheckStatement(s AST.Statement, env *TypeEnv) {
 		rhsType := typeCheckExpression(v.RHS, env)
 
 		if !TS.TypeCompare(lhsType, rhsType) {
-			panic(fmt.Sprintf("Line %d | Can't assign type %s to type %s", v.Tok.Line, rhsType.String(), lhsType.String()))
+			panic(fmt.Sprintf("Line: %d | Can't assign type %s to type %s", v.Tok.Line, rhsType.String(), lhsType.String()))
 		}
 
 	case *AST.StatementPrint:
@@ -237,9 +276,14 @@ func typeCheckStatement(s AST.Statement, env *TypeEnv) {
 			)
 		}
 
-	case *AST.StatementBreak, *AST.StatementContinue:
+	case *AST.StatementBreak:
 		if env.CurrentStatus != IN_LOOP {
-			panic("break statement is not in loop")
+			panic(fmt.Sprintf("Line: %d | break statement is not in loop", v.Tok.Line))
+		}
+
+	case *AST.StatementContinue:
+		if env.CurrentStatus != IN_LOOP {
+			panic(fmt.Sprintf("Line: %d | break statement is not in loop", v.Tok.Line))
 		}
 
 	case *AST.StatementFor:
@@ -338,7 +382,7 @@ func typeCheckDeclaration(decl AST.Declaration, env *TypeEnv) {
 				}
 
 				if !TS.TypeCompare(v.DeclType.GetReturnType(), pair.t) {
-					panic(fmt.Sprintf("Line %d | %s() has a return type of %s but returns a %s", pair.stmt.Tok.Line, v.Tok.Lexeme, v.DeclType.GetReturnType().String(), pair.t.String()))
+					panic(fmt.Sprintf("Line: %d | %s() has a return type of %s but returns a %s", pair.stmt.Tok.Line, v.Tok.Lexeme, v.DeclType.GetReturnType().String(), pair.t.String()))
 				}
 			}
 			globalReturnStatementStack = nil

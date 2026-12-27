@@ -231,7 +231,7 @@ func (parser *Parser) parseStructExpression() AST.Expression {
 	typeName := parser.expect(Token.IDENTIFIER)
 	structDecl, ok := parser.ctx.ParsedStructDeclaration[typeName.Lexeme]
 	if !ok {
-		panic(fmt.Sprintf("Line %d | Type %s is not defined", typeName.Line, typeName.Lexeme))
+		panic(fmt.Sprintf("Line: %d | Type %s is not defined", typeName.Line, typeName.Lexeme))
 	}
 
 	parser.expect(Token.DOT)

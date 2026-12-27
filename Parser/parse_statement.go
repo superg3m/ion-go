@@ -131,15 +131,15 @@ func (parser *Parser) parseStatement() AST.Statement {
 			Expr: expr,
 		}
 	} else if current.Kind == Token.BREAK {
-		parser.expect(Token.BREAK)
+		token := parser.expect(Token.BREAK)
 		parser.expect(Token.SEMI_COLON)
 
-		return &AST.StatementBreak{}
+		return &AST.StatementBreak{Tok: token}
 	} else if current.Kind == Token.CONTINUE {
-		parser.expect(Token.CONTINUE)
+		token := parser.expect(Token.CONTINUE)
 		parser.expect(Token.SEMI_COLON)
 
-		return &AST.StatementContinue{}
+		return &AST.StatementContinue{Tok: token}
 	} else if current.Kind == Token.FOR {
 		return parser.parseForStatement()
 	} else if current.Kind == Token.WHILE {
@@ -150,12 +150,12 @@ func (parser *Parser) parseStatement() AST.Statement {
 		tok := parser.expect(Token.DEFER)
 
 		if decl := parser.parseDeclaration(); decl != nil {
-			panic(fmt.Sprintf("Line %d | Declaration are not deferrable", current.Line))
+			panic(fmt.Sprintf("Line: %d | Declaration are not deferrable", current.Line))
 		}
 
 		if expr := parser.parseExpression(); expr != nil {
 			if _, ok := expr.(AST.Deferrable); !ok {
-				panic(fmt.Sprintf("Line %d | This Expression is not deferrable", current.Line))
+				panic(fmt.Sprintf("Line: %d | This Expression is not deferrable", current.Line))
 			}
 
 			return &AST.StatementDefer{
@@ -166,7 +166,7 @@ func (parser *Parser) parseStatement() AST.Statement {
 
 		if stmt := parser.parseStatement(); stmt != nil {
 			if _, ok := stmt.(AST.Deferrable); !ok {
-				panic(fmt.Sprintf("Line %d | This Statement is not deferrable", current.Line))
+				panic(fmt.Sprintf("Line: %d | This Statement is not deferrable", current.Line))
 			}
 
 			return &AST.StatementDefer{

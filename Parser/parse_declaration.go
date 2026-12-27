@@ -80,7 +80,8 @@ func (parser *Parser) parseFunctionDeclaration() AST.Declaration {
 	returnType := parser.parseType()
 	block := parser.parseStatementBlock().(*AST.StatementBlock)
 
-	declType := TS.NewType(TS.FUNCTION, returnType, params)
+	functionName := TS.NewType(TS.TypeKind(ident.Lexeme), returnType, nil)
+	declType := TS.NewType(TS.FUNCTION, functionName, params)
 
 	return &AST.DeclarationFunction{
 		Tok:      ident,

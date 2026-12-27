@@ -32,8 +32,13 @@ type StatementDefer struct {
 	DeferredNode Deferrable
 }
 
-type StatementBreak struct{}
-type StatementContinue struct{}
+type StatementBreak struct {
+	Tok Token.Token
+}
+
+type StatementContinue struct {
+	Tok Token.Token
+}
 
 type StatementFor struct {
 	Initializer *DeclarationVariable
