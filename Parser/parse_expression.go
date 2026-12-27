@@ -200,7 +200,7 @@ func (parser *Parser) parseLogicalExpression() AST.Expression {
 func (parser *Parser) parseArrayExpression() AST.Expression {
 	var elements []AST.Expression
 
-	declType := TS.NewType(TS.ARRAY, nil, nil)
+	var declType *TS.Type
 	if parser.ctx.ParsingArrayLiteral == 0 {
 		declType = parser.parseType()
 		parser.expect(Token.DOT)

@@ -15,9 +15,9 @@ const (
 	BOOL                  = "bool"
 	STRING                = "string"
 	ARRAY                 = "[]"
-	STRUCT                = ""
+	STRUCT                = "STRUCT"
 	POINTER               = "*"
-	FUNCTION              = ""
+	FUNCTION              = "FUNCTION"
 )
 
 type Parameter struct {
@@ -154,9 +154,18 @@ func (t *Type) RemoveStructModifier() *Type {
 }
 
 func (t *Type) String() string {
-	ret := ""
+	if t == nil {
+		return ""
+	}
 
-	if t.Kind == FUNCTION {
+	switch t.Kind {
+	case INVALID_TYPE:
+		panic("SHOULD NOT HAVE INVALID TYPE AT THIS POINT")
+	case VOID, INTEGER, FLOAT, BOOL, STRING, ARRAY, POINTER:
+		return string(t.Kind) + t.Next.String()
+	case STRUCT:
+		return string(t.Next.Kind)
+	case FUNCTION:
 		ret := fmt.Sprintf("%s(", t.GetFunctionName())
 		for i, param := range t.Parameters {
 			ret += param.DeclType.String()
@@ -170,13 +179,8 @@ func (t *Type) String() string {
 		return ret
 	}
 
-	current := t
-	for current != nil {
-		ret += string(current.Kind)
-		current = current.Next
-	}
-
-	return ret
+	panic(fmt.Sprintf("UNHANDLED CASE: %#v", t))
+	return string(INVALID_TYPE)
 }
 
 // TypeCompare NOTE(Jovanni):

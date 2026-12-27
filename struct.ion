@@ -19,7 +19,6 @@ fn main() -> void {
     test[0].bar = 1.2; // This is the index!
     test[1].bar = 404.2;
     println(test);
-
     println(test[0].bar);
     println(x.foo[0].bar);
     x.foo[0].bar = 6.2;

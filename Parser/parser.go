@@ -78,7 +78,6 @@ func (parser *Parser) parseType() *TS.Type {
 
 	dataTypeToken := parser.expect(Token.IDENTIFIER)
 	retType := TS.NewType(TS.TypeKind(dataTypeToken.Lexeme), nil, nil)
-
 	if _, ok := parser.ctx.ParsedStructDeclaration[dataTypeToken.Lexeme]; ok {
 		retType = retType.AddStructModifier()
 	}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"ion-go/AST"
 	"ion-go/TS"
-	"strconv"
 )
 
 type StatementTypePair struct {
@@ -53,11 +52,6 @@ func typeCheckFunctionCall(v *AST.SE_FunctionCall, env *TypeEnv) *TS.Type {
 	}
 
 	returnType := expectedFunctionDeclaration.DeclType.GetReturnType()
-
-	fmt.Printf("WOW: %#v\n", expectedFunctionDeclaration.DeclType.Next)
-	fmt.Printf("WOW: %#v\n", expectedFunctionDeclaration.DeclType.Next.Next)
-	fmt.Printf("WOW: %#v\n", returnType)
-
 	return returnType
 }
 
@@ -167,13 +161,8 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 	case *AST.ExpressionAccessChain:
 		ident := env.get(v.Tok)
 
-		decl, ok := globalStruct[ident.DeclType.GetBaseType().String()]
-		if decl == nil || !ok {
-			panic("WE ARE FUKCED")
-		}
-
+		decl := globalStruct[ident.DeclType.String()]
 		accessType := ident.DeclType
-		fmt.Println("sdfdsf:", accessType.String())
 		accessString := ident.Tok.Lexeme
 		for i := 0; i < len(v.AccessKeys); i++ {
 			switch ev := v.AccessKeys[i].(type) {
@@ -185,11 +174,7 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 				}
 
 				accessType = decl.MemberLookup[memberName.Lexeme].DeclType
-				decl, ok = globalStruct[accessType.String()]
-				if decl == nil || !ok {
-					panic(fmt.Sprintf("WER ARE OMEGA FUCKED %s", accessType.String()))
-				}
-
+				decl = globalStruct[accessType.String()]
 			case *AST.ExpressionArrayAccess:
 				index, ok := ev.Index.(*AST.ExpressionInteger)
 				if ok {
@@ -202,12 +187,7 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 						panic(fmt.Sprintf("Line: %d | Array Index Access is not of type int", v.Tok.Line))
 					}
 
-					integer, err := strconv.Atoi(identifier.Tok.Lexeme)
-					if err != nil {
-						panic(err)
-					}
-
-					accessString += fmt.Sprintf("[%d]", integer)
+					accessString += fmt.Sprintf("[%s]", identifier.Tok.Lexeme)
 				}
 
 				acc, ok := ev.Index.(*AST.ExpressionAccessChain)
@@ -230,14 +210,8 @@ func typeCheckExpression(e AST.Expression, env *TypeEnv) *TS.Type {
 				}
 
 				if accessType.IsArray() {
-					fmt.Printf("BEFORE: %#v\n", accessType)
-					fmt.Printf("BEFORE: %#v\n", accessType.Next)
 					accessType = accessType.RemoveArrayModifier()
-					fmt.Println("SDLKFJDSLFJDLKSF:", accessType.String())
-					decl, ok = globalStruct[accessType.String()]
-					if decl == nil || !ok {
-						panic(fmt.Sprintf("WER ARE OMEGA FUCKED TWO %s", accessType.String()))
-					}
+					decl = globalStruct[accessType.String()]
 				} else {
 					panic(fmt.Sprintf("Line: %d | undefined array access: %s", v.Tok.Line, accessString))
 				}
@@ -344,10 +318,10 @@ func typeCheckDeclaration(decl AST.Declaration, env *TypeEnv) {
 	switch v := decl.(type) {
 	case *AST.DeclarationVariable:
 		rhsType := typeCheckExpression(v.RHS, env)
+
 		if v.DeclType == nil || v.DeclType.Kind == TS.INVALID_TYPE {
 			v.DeclType = rhsType
 		}
-
 		env.set(v.Tok, v)
 
 		if !TS.TypeCompare(v.DeclType, rhsType) {
