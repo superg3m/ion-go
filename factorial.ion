@@ -8,6 +8,6 @@ fn factorial(x: int) -> int {
 
 fn main() -> void {
     defer println(factorial(10));
-    var x := factorial(5);
+    var x: int = factorial(5);
     println(x);
 }
