@@ -305,6 +305,7 @@ func CanCastType(castType *Type, exprType *Type) bool {
 		{FLOAT, INTEGER}:  true,
 		{STRING, INTEGER}: true,
 		{STRING, FLOAT}:   true,
+		{STRING, BOOL}:    true,
 	}
 
 	query := TypeCastQuery{

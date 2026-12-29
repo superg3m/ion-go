@@ -34,7 +34,7 @@ fn main() -> void {
 
     var test := -(6.5);
     var arr := []float.[1.5, test];
-    var kldfjdskljf: float = 64 + do_something(arr, 6, cast(float)5.0);
+    var kldfjdskljf: float = 64 + do_something(arr, 6, cast(float)5);
 
     println(kldfjdskljf);
     println(arr);
@@ -42,4 +42,5 @@ fn main() -> void {
     var x := cast(string)(kldfjdskljf + 505.3 + 5);
     println(x);
     println(len(x));
+    println((cast(string)false) + 43);
 }

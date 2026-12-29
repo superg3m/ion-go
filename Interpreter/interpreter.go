@@ -310,6 +310,29 @@ func interpretExpression(e AST.Expression, scope *Scope) AST.Expression {
 				}
 			}
 
+		case *AST.ExpressionBoolean:
+			if v.CastType.Kind == TS.STRING {
+				s := "false"
+				if ev.Value {
+					s = "true"
+				}
+
+				v.Expr = &AST.ExpressionString{
+					Value: s,
+				}
+			}
+
+			if v.CastType.Kind == TS.INTEGER {
+				value := 1
+				if ev.Value {
+					value = 0
+				}
+
+				v.Expr = &AST.ExpressionInteger{
+					Value: value,
+				}
+			}
+
 		default:
 			panic(fmt.Sprintf("undefined expression %T", v.Expr))
 		}
